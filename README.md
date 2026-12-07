@@ -16,8 +16,8 @@ CDN at runtime.
 | `tools/BoundaryPreview.f90` | Small program that writes the geometry outline (boundary curves, sweep curve or background grid, in 3D mesh coordinates) with HOHQMesh's own classes and routines |
 | `tools/flangw.py`, `tools/inquire_shim.c` | Compiler workaround, see below |
 | `tools/make_examples.py` | Bundles `HOHQMesh/Examples` and `examples/` into the site |
+| `tools/serve.py` | Local static server for `site/` that disables browser caching |
 | `examples/` | Examples of this repository; data files are referenced by bare name, as uploaded files are |
-| `patches/` | Applied to a copy of `FTObjectLibrary/Source` in `build/ftol` |
 | `site/` | Front end: `app.js` (UI), `runner.js` (killable workers), `worker.js` (runs a program per job), `control.js` (control-file keys), `viewer.js` (Tecplot/boundary parsing, Plotly), `pinch.js` (two-finger zoom), `zip.js`. Build outputs are git-ignored. `site/Examples/` mirrors the upstream layout so `file = Examples/...` paths resolve unchanged |
 | `tests/check_benchmarks.mjs` | Meshes all upstream benchmarks and compares with the reference data |
 | `tests/check_preview.mjs` | Runs the boundary preview on every example and on a broken control file, and checks 3D outlines against the generated meshes |
@@ -30,8 +30,11 @@ Requires `podman` or `docker`; the toolchain image is about 2.4 GB.
 git submodule update --init
 ./build.sh
 ./build.sh test
-python3 -m http.server 8766 --directory site
+python3 tools/serve.py
 ```
+
+The server listens on 127.0.0.1:8766. For a phone, either forward the port
+(`adb reverse tcp:8766 tcp:8766`) or listen on the LAN with `--bind 0.0.0.0`.
 
 ## Deployment
 
@@ -41,8 +44,6 @@ built and checked but not deployed. In the repository settings, set
 **Pages → Build and deployment → Source** to **GitHub Actions**.
 
 To update HOHQMesh or FTObjectLibrary, move the submodule, rebuild, test and commit.
-If the patch no longer applies to a new FTObjectLibrary, the build stops; drop or
-regenerate the patch (it may have been merged upstream).
 
 ```bash
 git -C HOHQMesh fetch && git -C HOHQMesh checkout <commit-or-tag>
@@ -111,10 +112,6 @@ computed from exactly the inputs that were meshed.
   compiles Fortran via LLVM IR and redirects those calls to `inquire_shim.c`, which widens
   the argument. Neither `llvm-objcopy` nor `wasm-ld --wrap` can rename wasm symbols. The link
   uses `--fatal-warnings`, so any new signature mismatch fails the build instead of trapping.
-- **FTObjectLibrary finalization abort.** `destructObjectArray` is `RECURSIVE`, but its local
-  pointer was declared `=> NULL()`, which implies `SAVE`. Nested finalization then nulls the
-  descriptor the outer `DEALLOCATE` is still using. gfortran tolerates it, flang aborts.
-  `patches/ftobjectlibrary-recursive-save.patch` fixes it; it should go upstream.
 - **Plotly WebGL lines on some mobile GPUs.** `scattergl` (regl-line2d) separates lines with
   NaN vertices, but GLSL ES leaves NaN undefined: NaN support is optional and compilers may
   fold it to 0 ([isnan reference](https://registry.khronos.org/OpenGL-Refpages/es3/html/isnan.xhtml)).

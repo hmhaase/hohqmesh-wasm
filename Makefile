@@ -1,8 +1,7 @@
 # WebAssembly build of HOHQMesh. Run from build/ via build.sh, inside
 # ghcr.io/r-wasm/flang-wasm. Object lists and dependencies come from upstream.
 override HOHQMESHPATH = ../HOHQMesh
-# build.sh keeps a patched copy of FTObjectLibrary in build/ftol.
-override FTOLPATH = ftol
+override FTOLPATH = ../FTObjectLibrary
 include $(HOHQMESHPATH)/Makefile
 
 FC = ../tools/flangw.py

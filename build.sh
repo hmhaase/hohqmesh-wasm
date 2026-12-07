@@ -8,8 +8,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 IMAGE=ghcr.io/r-wasm/flang-wasm:v23.1.4@sha256:867e82a9b2d389b64426182cc7d9225e89391b7050b237729b27bfd8f44647a2
-PLOTLY_VERSION=2.35.2
-PLOTLY_SHA256=6d21266ce1bd7d9e5ab4e115989c70c20de0382fd973a8f26ab58619eba4d603
+PLOTLY_VERSION=4.3.1
+PLOTLY_SHA256=367a0bf2901fce0962aa5eb7b2313b80b09e07fb14a2b19703218717bb21db4f
 
 if [ ! -x /opt/flang/host/bin/flang ]; then
   if command -v podman >/dev/null; then
@@ -36,18 +36,6 @@ fi
 
 [ -f HOHQMesh/Makefile ] && [ -d FTObjectLibrary/Source ] || {
   echo "submodules missing: git submodule update --init" >&2; exit 1; }
-
-# Patch a copy so the submodule stays clean; refresh it only when the sources or
-# patches change. cp -r gives the copy fresh mtimes, so make recompiles from it.
-ftol=build/ftol
-stamp=$(find FTObjectLibrary/Source patches -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum)
-if [ "$(cat "$ftol/.stamp" 2>/dev/null)" != "$stamp" ]; then
-  rm -rf "$ftol"
-  mkdir -p "$ftol"
-  cp -r FTObjectLibrary/Source "$ftol/"
-  for p in patches/*.patch; do patch -d "$ftol" -p1 -s < "$p"; done
-  echo "$stamp" > "$ftol/.stamp"
-fi
 
 export EM_LLVM_ROOT=/opt/flang/host/llvm/bin
 mkdir -p build site/vendor
